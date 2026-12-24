@@ -26,7 +26,6 @@ export const register = async(req,res) => {
 
         const hashedPassword = await bcrypt.hash(password,10);
         
-
         await User.create({name , email , password : hashedPassword})
 
         return res.status(201).json({
@@ -41,6 +40,56 @@ export const register = async(req,res) => {
         })
     }
 }
+export const registerAdmin = async(req,res) => {
+    try {
+
+        const {name , email , password} = req.body;
+
+        if(!name || !email || !password){
+            return res.status(404).json({
+                success : false,
+                message : "You have to provide all 3 details to register" 
+            })
+        }
+
+        const userFromDb = await User.findOne({email});
+
+        if(userFromDb) {
+            return res.status(400).json({
+                success : false,
+                message : "User already exist"
+            })
+        }
+
+      const AdminMail = process.env.AdminMail;
+      const AdminPass = process.env.AdminPass;
+
+      if(AdminMail !== email || AdminPass !== password){
+         return res.status(400).json({
+            Success : 'False',
+            MEssage : "You cannot register as admin"
+         }
+         )
+      }
+
+
+        const hashedPassword = await bcrypt.hash(password,10);
+        
+        await User.create({name , email , password : hashedPassword , role:'admin'})
+
+        return res.status(201).json({
+            success : true,
+            message :"Your Admin registration is successful"
+        })
+        
+    } catch (error) {
+        return res.status(400).json({
+            success : false,
+            message : error.message
+        })
+    }
+}
+
 
 
 
@@ -78,7 +127,7 @@ export const login = async (req, res) => {
 
         const token = jwt.sign(
             { id: userFromDb._id , role: userFromDb.role},
-            process.env.JWT_SECRET || "your_temporary_secret_key", 
+            process.env.JWT_SECRET, 
             { expiresIn: "7d" }
         );
 

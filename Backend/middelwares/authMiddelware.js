@@ -1,30 +1,34 @@
-import jwt from "jsonwebtoken"
-export const myCustomMiddelware = (req,res,next) => {
+import jwt from "jsonwebtoken";
+
+export const myCustomMiddelware = (req, res, next) => {
     try {
-        
-        const token = req.headers['authorization'].split(' ')[1];
-        if(!token){
-            return res.status(400).json({
-                error : "Access denied . NO token provided"
-            })
+        const authHeader = req.headers["authorization"];
 
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                status: false,
+                message: "Access denied. No Bearer token provided."
+            });
         }
 
-        const valid = jwt.verify(token , process.env.JWT_SECRET);
+        const token = authHeader.split(" ")[1];
 
-        if(!valid){
-            return res.status(400).json({
-                error : "Access denied . Invalid token provided"
-            })
+        if (!token) {
+            return res.status(401).json({
+                status: false,
+                message: "Access denied. Token is empty."
+            });
         }
 
-        req.user = valid
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded;
 
-        return next()
+        return next();
     } catch (error) {
-        return res.status(500).json({
-            status : false,
-            message : error.message
-        })
+        return res.status(401).json({
+            status: false,
+            message: "Invalid or expired token",
+            error: error.message
+        });
     }
-}
+};
