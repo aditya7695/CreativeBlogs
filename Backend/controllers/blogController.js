@@ -1,123 +1,195 @@
 import Blog from "../models/blog.js";
-import mongoose from "mongoose";
 import Comment from "../models/comment.js";
+import cloudinary from "../config/cloudinary.js";
+import fs from "fs";
 
-export const postBlog = async(req,res) => {
+export const postBlog = async (req, res) => {
     try {
-        const {authorId , title , description , content ,category , imageUrl} = req.body;
+        const { title, content, description, category } = req.body;
+        const file = req.file;
 
-        if(!authorId || !title || !description || !content || !category || !imageUrl){
-            return res.status(400).json({
-                status:false,
-                message : "You should provide all the required details"
-            })
+
+
+        if (!file) {
+            return res.json({
+                status: false,
+                message: "Blog image is required"
+            });
         }
 
-        await Blog.create({
-            author : authorId,
+
+
+        const localFilePath = file.path;
+
+
+
+        const uploadResult = await cloudinary.uploader.upload(localFilePath, {
+            folder: 'BlogImages',
+            resource_type: 'image'
+        });
+
+
+
+        const imageUrl = uploadResult.secure_url;
+
+        fs.unlink(localFilePath, (err) => {
+            if (err) {
+                console.error("Error deleting local file:", err);
+            } else {
+                console.log("Local file deleted");
+            }
+        });
+
+        if (!req.user?.id || !title || !content || !description || !category || !imageUrl) {
+            return res.json({
+                status: false,
+                message: "Please add all the required details"
+            });
+        }
+
+        const exist = await Blog.findOne({ title });
+
+        if (exist) {
+            return res.json({
+                status: false,
+                message: "This blog title is already taken"
+            });
+        }
+
+        const blog = await Blog.create({
+            author: req.user.id,
             title,
             content,
             description,
             category,
             imageUrl
-        })
+        });
 
-        return res.status(200).json({
-            status : true,
-            message : "Your blog is created , please go and publish",
-            Data : {
-                Title : title,
-                content : content
+        return res.json({
+            status: true,
+            message: "Your blog is saved as a draft. Go and publish it.",
+            data: {
+                id: blog._id,
+                title: blog.title,
+                category: blog.category
             }
-        })
+        });
 
     } catch (error) {
-       return res.status(500).json({
-        status : false,
-        message : error.message
-       }) 
+        return res.json({
+            status: false,
+            message: error.message
+        });
     }
 }
-export const getAllBlogs = async(req,res) => {
+
+
+export const getAllBlog = async (req, res) => {
     try {
-        const getAllPublishedBlogs = await Blog.find({ isPublished:true });
+        const allPublishedBlog = await Blog.find({ isPublised: true }, { content: 0 });
+        return res.json(
+            {
+                status: true,
+                message: "Sucessfully fetched all Published Blogs",
+                data: allPublishedBlog
+            }
+        )
 
-        return res.status(200).json({
-            status : true,
-            message : "Successfully fetched all blogs",
-            data : getAllPublishedBlogs
+    }
+    catch (error) {
+        return res.json({
+            status: false,
+            message: error.message
         })
 
-    } catch (error) {
-       return res.status(500).json({
-        status : false,
-        message : error.message
-       }) 
     }
-}
 
+}
 
 export const getABlog = async (req, res) => {
     try {
         const { blogId } = req.params;
 
-        if (!mongoose.Types.ObjectId.isValid(blogId)) {
-            return res.status(400).json({
-                status: false,
-                message: "Invalid blog id"
-            });
-        }
+        const blogDetails = await Blog.findOne({
+            _id: blogId
+        }).populate('author', 'name');
 
-        const blogDetails = await Blog.findById(blogId);
-
-        if (!blogDetails) {
-            return res.status(404).json({
-                status: false,
-                message: "Blog not found"
-            });
-        }
-
-        return res.status(200).json({
+        return res.json({
             status: true,
-            message: "Successfully fetched a blog",
             data: blogDetails
         });
 
-    } catch (error) {
-        return res.status(500).json({
+    }
+    catch (error) {
+        return res.json({
             status: false,
             message: error.message
-        });
+        })
+
     }
-};
+}
 
 export const deleteBlog = async (req, res) => {
     try {
+        const { id } = req.params;
 
-        const {id} = req.params;
 
         const blog = await Blog.findById(id);
-         
-        if(!blog){
-            return res.status(400).json({
-                Success : false,
-                Message : "Bolg does not exist"
+        if (!blog) {
+            return res.json({
+                status: false,
+                message: "Blog does not exist"
             })
         }
 
-        await Comment.deleteMany({blog : id})
+        await Comment.deleteMany({ blog: id });
+        await Blog.findByIdAndDelete(id);
 
-        await Blog.findByIdAndDelete(id)
-
-        return res.status(200).json({
-            Success : true,
-            Message : "Blog Deleted Successfully"
-        })
-        
-    } catch (error) {
-        return res.status(500).json({
+        return res.json(
+            {
+                status: true,
+                message: "Sucessfully Deleted this Blog",
+            }
+        )
+    }
+    catch (error) {
+        return res.json({
             status: false,
             message: error.message
-        });
+        })
+
     }
-};
+
+}
+
+export const searchBlog = async (req, res) => {
+    try {
+        const { title } = req.query;
+
+        if (!title) {
+            return res.json({
+                status: false,
+                message: "Please provide a title to search"
+            })
+        }
+
+        const blogs = await Blog.find({
+            title: { $regex: title, $options: 'i' },
+            isPublised: true
+        }, {
+            content: 0
+        });
+
+        return res.json({
+            status: true,
+            message: "Successfully fetched searched blogs",
+            data: blogs
+        })
+    }
+    catch (error) {
+        return res.json({
+            status: false,
+            message: error.message
+        })
+    }
+}

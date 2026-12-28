@@ -1,45 +1,42 @@
-import express from 'express';
-import cors from 'cors';
-import 'dotenv/config';
-import connectDB from './config/db.js';
+import express from 'express'
+import cors from 'cors'
+import 'dotenv/config'
+import connectDb from './config/db.js';
 import authRoute from '../Backend/routes/authRoute.js'
 import blogRoute from '../Backend/routes/blogRoute.js'
 import commentRoute from '../Backend/routes/commentRoute.js'
 import adminRoute from '../Backend/routes/adminRoute.js'
-
-import { myCustomMiddelware } from './middelwares/authMiddelware.js';
-import { adminMiddelware } from './middelwares/adminMiddelware.js';
-
-
-
-
+import userRoute from '../Backend/routes/userRoute.js'
+import { authMiddleware } from "../Backend/middelwares/authMiddelware.js"
+import { adminMiddleware } from "../Backend/middelwares/adminMiddelware.js"
+import upload from './middelwares/multerMiddelware.js';
 const app = express()
 
 app.use(cors());
-app.use(express.json())
+app.use(express.json());
 
-const PORT = process.env.PORT || 3000 ; 
+const PORT = process.env.PORT || 3000;
 
+app.get('/', (req, res) => {
+    res.json('Api is working');
+});
 
-app.get('/',(req,res)=>{
-    res.json("This is get route")
-})
+app.use('/api/auth', authRoute); // Unprotected Route
 
-app.use('/api/auth',authRoute);
-app.use('/api/blog',myCustomMiddelware, blogRoute);
-app.use('/api/comment',myCustomMiddelware, commentRoute);
-app.use('/api/admin',myCustomMiddelware,adminMiddelware, adminRoute);
-
-const serverOn = async() => {
+app.use('/api/blog/', authMiddleware, upload.single('blogImage'), blogRoute); // protected Route
+app.use('/api/comment/', authMiddleware, commentRoute);  // protected Route
+app.use('/api/admin', authMiddleware, adminMiddleware, adminRoute);//protected + admin protected
+app.use('/api/user', authMiddleware, userRoute); // procted Route
+const serverOn = async () => {
     try {
-
-        await connectDB();
-        app.listen(PORT,()=>{
-      console.log('Server is running on',PORT)
-})
-        
+        await connectDb();
+        app.listen(PORT, () => {
+            console.log('server is running on port', PORT)
+        })
     } catch (error) {
-        console.log("Failed to connect db or start server")
+        console.log("Failed to connect to MongoDB or failed to start server");
+        console.error(error);
     }
 }
-serverOn()
+
+serverOn();

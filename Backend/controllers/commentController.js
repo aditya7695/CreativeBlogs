@@ -1,100 +1,159 @@
 import Comment from "../models/comment.js";
-import User from "../models/user.js";
-// import {ObjectId} from "mongoose"
-
+import { ObjectId } from 'mongodb';
 export const postComment = async (req, res) => {
     try {
-        const userId = req.user?._id || req.user?.id;
         const { content, blogId } = req.body;
 
-        if (!userId || !content || !blogId) {
-            return res.status(400).json({
+        if (!content || !blogId) {
+            return res.json({
                 status: false,
-                message: "You should provide all the required details"
+                message: "Please give a valid comment"
             });
         }
 
-        const existingUser = await User.findById(userId).select("_id");
-        if (!existingUser) {
-            return res.status(404).json({
-                status: false,
-                message: "Authenticated user not found"
-            });
-        }
-
-        const comment = await Comment.create({
-            user: existingUser._id,
+        await Comment.create({
+            user: req.user.id,
             content,
             blog: blogId
         });
 
-        return res.status(201).json({
+        return res.json({
             status: true,
-            message: "Your Comment is created",
-            Data: {
-                _id: comment._id,
-                content: comment.content
-            }
+            message: "Your Comment is submitted for Review",
+            data: { content }
         });
+
     } catch (error) {
-        return res.status(500).json({
+        return res.json({
             status: false,
             message: error.message
         });
     }
-};
-export const getBlogComments = async(req,res) => {
-    try {
-    
-        const { blogId } = req.params;
-
-       const comments = await Comment.find({ blog: blogId, isApproved: true })
-    .populate({ path: "user", select: "name", match: { _id: { $ne: null } } });
-
-        return res.status(200).json({   
-            status : true,
-            message : "Successfully fethed all comments of the blog",
-            Data : comments
-        })
-
-    } catch (error) {
-       return res.status(500).json({
-        status : false,
-        message : error.message
-       }) 
-    }
 }
 
-export const reviewComment = async(req,res) => {
-    try {
-    
-        const { commentId } = req.params;
-        const {approve} = req.body;
 
-        if(req.user.role !== 'admin'){
-            return res.status(400).json({
-                Success : false,
-                Message : "You not authorized to do this"
+
+export const getBlogComments = async (req, res) => {
+    try {
+        const { blogId } = req.params;
+
+        const comments = await Comment.find({ 'blog': blogId, 'isApprove': true }).populate('user', 'name');
+
+        return res.json(
+            {
+                status: true,
+                message: "Sucessfully fetched all the comments of a blog",
+                data: comments
+            }
+        );
+    }
+    catch (error) {
+        return res.json({
+            status: false,
+            message: error.message
+        })
+
+    }
+
+}
+
+
+export const reviewComment = async (req, res) => {
+    try {
+        const { commentId } = req.params;
+        let { approve } = req.body;
+
+        if (req.user.role !== 'admin') {
+            return res.json({
+                status: false,
+                message: 'You are Not authaurised to do this'
             })
         }
 
+
+        console.log(commentId, approve);
+        console.log(typeof (approve));
+        if (!commentId || !approve) {
+            return res.json({
+                status: false,
+                message: 'Missing Details for Update'
+            })
+        }
+        if (approve === 'true') {
+            approve = true;
+        }
+        else {
+            approve = false
+        }
         await Comment.updateOne(
             {
-                _id : commentId
-            },{
-                $set : {isApproved : approve}
+                _id: new ObjectId(commentId)
+            },
+            {
+                $set: { isApprove: approve }
             }
-        )
+        );
 
-        return res.status(200).json({   
-            status : true,
-            message : "Successfully changed status of approval of the comment",
+        return res.json(
+            {
+                status: true,
+                message: "Sucessfully Updated Comment",
+                data: { isApprove: approve }
+            }
+        );
+    }
+    catch (error) {
+        return res.json({
+            status: false,
+            message: error.message
         })
 
+    }
+
+}
+
+export const getAllComments = async (req, res) => {
+    try {
+        const comments = await Comment.find()
+            .populate('blog', 'title')
+            .populate('user', 'name')
+            .sort({ createdAt: -1 });
+
+        return res.json({
+            status: true,
+            message: "Successfully fetched all comments",
+            data: comments
+        });
     } catch (error) {
-       return res.status(500).json({
-        status : false,
-        message : error.message
-       }) 
+        return res.json({
+            status: false,
+            message: error.message
+        });
+    }
+}
+
+
+export const deleteComment = async (req, res) => {
+    try {
+        const { commentId } = req.params;
+
+        const comment = await Comment.findByIdAndDelete(commentId);
+
+        if (!comment) {
+            return res.json({
+                status: false,
+                message: "Comment does not exist"
+            });
+        }
+
+        return res.json({
+            status: true,
+            message: "Comment deleted successfully"
+        });
+    } catch (error) {
+        return res.json({
+            status: false,
+            message: error.message
+        });
     }
 }

@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 
-export const myCustomMiddelware = (req, res, next) => {
+export const authMiddleware = (req, res, next) => {
     try {
         const authHeader = req.headers["authorization"];
 

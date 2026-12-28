@@ -1,7 +1,7 @@
 import geminiConfig from "../config/gemini.js";
 
 
-export const generateContent = async(req,res) => {
+export const generateBlogContent = async(req,res) => {
     try {
 
         const {title,
@@ -30,16 +30,20 @@ export const generateContent = async(req,res) => {
 
         const ai = geminiConfig();
 
-        const response = ai.models.generateContent({
-            model : 'gemini-flash-latest',
-            contents : aiPrompt
+        const response = await ai.models.generateContent({
+            model : 'gemini-3.5-flash-lite',
+            contents : aiPrompt,
+            config : {
+                responseMimeType : "application/json"
+            }
         })
 
-        console.log(response);
+        let responseStr = response.text;
+        let finalResponseObj = JSON.parse(responseStr);
 
         return res.status(200).json({
             Success : true,
-            Message : response
+            Message : finalResponseObj
         })
 
         

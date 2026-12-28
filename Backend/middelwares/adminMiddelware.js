@@ -1,6 +1,6 @@
 
 
-export const adminMiddelware = (req, res, next) => {
+export const adminMiddleware = (req, res, next) => {
     try {
 
        if(req.user.role !== 'admin'){
