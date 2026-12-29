@@ -10,8 +10,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "axios": "^1.23.0",
+    "marked": "^18.4.4",
+    "moment": "^2.31.0",
+    "motion": "^15.0.3",
+    "quill": "^2.0.3",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "react-hot-toast": "^2.6.1",
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

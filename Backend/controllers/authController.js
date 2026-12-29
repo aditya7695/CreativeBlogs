@@ -9,8 +9,8 @@ export const register = async(req,res) => {
 
         if(!name || !email || !password){
             return res.status(404).json({
-                success : false,
-                message : "You have to provide all 3 details to register" 
+                Success : false,
+                Message : "You have to provide all 3 details to register" 
             })
         }
 
@@ -18,8 +18,8 @@ export const register = async(req,res) => {
 
         if(userFromDb) {
             return res.status(400).json({
-                success : false,
-                message : "User already exist"
+                Success : false,
+                Message : "User already exist"
             })
         }
 
@@ -29,14 +29,14 @@ export const register = async(req,res) => {
         await User.create({name , email , password : hashedPassword})
 
         return res.status(201).json({
-            success : true,
-            message :"Your registration is successful"
+            Success : true,
+            Message :"Your registration is successful"
         })
         
     } catch (error) {
         return res.status(400).json({
-            success : false,
-            message : error.message
+            Success : false,
+            Message : error.message
         })
     }
 }
@@ -47,8 +47,8 @@ export const registerAdmin = async(req,res) => {
 
         if(!name || !email || !password){
             return res.status(404).json({
-                success : false,
-                message : "You have to provide all 3 details to register" 
+                Success : false,
+                Message : "You have to provide all 3 details to register" 
             })
         }
 
@@ -56,8 +56,8 @@ export const registerAdmin = async(req,res) => {
 
         if(userFromDb) {
             return res.status(400).json({
-                success : false,
-                message : "User already exist"
+                Success : false,
+                Message : "User already exist"
             })
         }
 
@@ -66,8 +66,8 @@ export const registerAdmin = async(req,res) => {
 
       if(AdminMail !== email || AdminPass !== password){
          return res.status(400).json({
-            Success : 'False',
-            MEssage : "You cannot register as admin"
+            Success : false,
+            Message : "You cannot register as admin"
          }
          )
       }
@@ -78,14 +78,14 @@ export const registerAdmin = async(req,res) => {
         await User.create({name , email , password : hashedPassword , role:'admin'})
 
         return res.status(201).json({
-            success : true,
-            message :"Your Admin registration is successful"
+            Success : true,
+            Message :"Your Admin registration is successful"
         })
         
     } catch (error) {
         return res.status(400).json({
-            success : false,
-            message : error.message
+            Success : false,
+            Message : error.message
         })
     }
 }
@@ -102,8 +102,8 @@ export const login = async (req, res) => {
 
         if (!email || !password) {
             return res.status(400).json({
-                success: false,
-                message: "Please provide both email and password"
+                Success: false,
+                Message: "Please provide both email and password"
             });
         }
 
@@ -111,8 +111,8 @@ export const login = async (req, res) => {
 
         if (!userFromDb) {
             return res.status(404).json({
-                success: false,
-                message: "User not found"
+                Success: false,
+                Message: "User not found"
             });
         }
 
@@ -120,8 +120,8 @@ export const login = async (req, res) => {
 
         if (!isPasswordMatch) {
             return res.status(401).json({
-                success: false,
-                message: "Invalid email or password"
+                Success: false,
+                Message: "Invalid email or password"
             });
         }
 
@@ -132,8 +132,8 @@ export const login = async (req, res) => {
         );
 
         return res.status(200).json({
-            success: true,
-            message: "Login successful",
+            Success: true,
+            Message: "Login successful",
             token: token,
             user: {
                 id: userFromDb._id,
@@ -145,8 +145,8 @@ export const login = async (req, res) => {
         
     } catch (error) {
         return res.status(500).json({
-            success: false,
-            message: error.message
+            Success: false,
+            Message: error.message
         });
     }
 };
